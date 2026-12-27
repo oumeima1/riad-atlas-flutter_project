@@ -1,0 +1,62 @@
+name: Local project checks
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  flutter:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root_password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot_password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.1'
+          extensions: mbstring, pdo_mysql
+      - name: PHP syntax and date tests
+        run: |
+          find backend -name '*.php' -print0 | xargs -0 -n1 php -l
+          php backend/tests/date_validation_test.php
+      - name: Initialize database and seed demo
+        run: |
+          mysql -h 127.0.0.1 -uroot -proot_password < backend/database/create_database.sql
+          mysql -h 127.0.0.1 -uroot -proot_password -e "CREATE USER IF NOT EXISTS 'riad_api'@'%' IDENTIFIED BY 'change-this-local-password'; GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX, REFERENCES ON riad_atlas.* TO 'riad_api'@'%'; FLUSH PRIVILEGES;"
+          mysql -h 127.0.0.1 -uroot -proot_password riad_atlas < backend/database/migrations/001_initial_schema.sql
+          cp backend/.env.example backend/.env
+          php backend/bin/seed_demo.php
+      - name: Database integration tests
+        run: php backend/tests/integration.php
+      - name: HTTP health route
+        run: |
+          php -S 127.0.0.1:8080 -t backend/public backend/public/index.php > /tmp/riad-api.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid"' EXIT
+          for attempt in $(seq 1 20); do
+            if curl --fail http://127.0.0.1:8080/api/health; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/riad-api.log
+          exit 1
