@@ -7,7 +7,7 @@ Local-only academic demonstration of a fictional Moroccan riad booking app. It u
 1. Start WampServer with MySQL 8+ and PHP 8.1+ (`pdo_mysql` and `mbstring` enabled).
 2. Follow [backend/database and API setup](backend/README.md): create the local DB, copy the env example, import the schema, and run the demo seeder.
 3. Start the PHP API from the project root: `php -S 127.0.0.1:8080 -t backend/public backend/public/index.php`. For a physical device on your trusted LAN, bind to `0.0.0.0` and allow private-network access only.
-4. The Android and iOS runner projects are included. On Windows, Android can be run with an emulator/device; iOS requires macOS and Xcode. Install Flutter dependencies and start a target:
+4. Android and iOS runner projects are included. On Windows, run the Android target with an emulator or device; building iOS requires macOS and Xcode. Install Flutter dependencies and start an Android emulator target:
 
    ```powershell
    flutter pub get
@@ -44,7 +44,7 @@ The integration test requires the local schema and seed data. GitHub Actions run
 
 ## Screenshots
 
-Add emulator captures here after launching the app against the local API. Screenshots are not included yet.
+Screenshots are not included yet. Add emulator captures here after launching the app against the local API.
 
 ## Project structure
 
@@ -64,4 +64,3 @@ test/                Flutter unit tests
 ## Backend docs
 
 See [backend README](backend/README.md) for SQL setup, API contract, local network addresses, demo credentials, and reset steps. This repository does not contain production hosting configuration.
-
